@@ -1,0 +1,1985 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>صاحبي — مساعدك اليومي والمنبهات وجدول المواعيد</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#2563eb" />
+  <style>
+    :root {
+      --bg-main: #eef2f7;
+      --bg-card: #ffffff;
+      --sidebar-bg: #0f172a;
+      --sidebar-card: rgba(255, 255, 255, 0.05);
+      --sidebar-text: #f8fafc;
+      --sidebar-muted: #94a3b8;
+      --border-soft: #e2e8f0;
+      --border-dark: #1e293b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --warn-bg: #fef3c7;
+      --warn-border: #f59e0b;
+      --warn-text: #78350f;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bg-main);
+      color: var(--text-main);
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 315px 1fr;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* الشريط الجانبي: المحادثات + جدول المواعيد + المنبهات */
+    .sidebar {
+      background: var(--sidebar-bg);
+      color: var(--sidebar-text);
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid var(--border-dark);
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .sidebar-top {
+      padding: 15px 16px;
+      border-bottom: 1px solid var(--border-dark);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      flex-shrink: 0;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .alarm-badge {
+      background: rgba(37, 99, 235, 0.24);
+      color: #93c5fd;
+      border: 1px solid rgba(147, 197, 253, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .new-chat-btn {
+      width: 100%;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .new-chat-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .sidebar-scroll {
+      flex: 1;
+      overflow-y: auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-section {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border-dark);
+    }
+
+    .sidebar-section:last-child {
+      border-bottom: none;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 9px;
+      flex-wrap: wrap;
+    }
+
+    .section-label {
+      font-size: 0.78rem;
+      color: var(--sidebar-muted);
+      font-weight: 700;
+    }
+
+    .section-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .mini-btn {
+      background: transparent;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: var(--sidebar-muted);
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .mini-btn.copy:hover {
+      color: #93c5fd;
+      border-color: rgba(147, 197, 253, 0.5);
+    }
+
+    .mini-btn.danger:hover {
+      color: #fca5a5;
+      border-color: rgba(252, 165, 165, 0.45);
+    }
+
+    .history-list,
+    .alarms-list,
+    .schedule-records-list,
+    .schedule-entries-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .history-item {
+      background: var(--sidebar-card);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 9px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .history-item:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .history-item.active {
+      background: rgba(37, 99, 235, 0.22);
+      border-color: rgba(96, 165, 250, 0.5);
+    }
+
+    .history-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .history-title {
+      font-size: 0.87rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-date {
+      font-size: 0.72rem;
+      color: var(--sidebar-muted);
+      margin-top: 2px;
+    }
+
+    .del-session-btn,
+    .alarm-row button,
+    .schedule-record-chip button {
+      background: transparent;
+      border: none;
+      color: var(--sidebar-muted);
+      font-size: 1.05rem;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .del-session-btn:hover,
+    .alarm-row button:hover,
+    .schedule-record-chip button:hover {
+      color: #fca5a5;
+      background: rgba(220, 38, 38, 0.18);
+    }
+
+    /* خانة جدول المواعيد في الشريط الجانبي */
+    .schedule-records-list {
+      margin-bottom: 9px;
+    }
+
+    .schedule-record-chip {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 9px;
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .schedule-record-chip:hover {
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .schedule-record-chip.active {
+      background: rgba(37, 99, 235, 0.25);
+      border-color: rgba(96, 165, 250, 0.6);
+      color: #eff6ff;
+      font-weight: 700;
+    }
+
+    .schedule-card-box {
+      background: rgba(37, 99, 235, 0.11);
+      border: 1px solid rgba(147, 197, 253, 0.22);
+      border-radius: 11px;
+      padding: 10px;
+    }
+
+    .schedule-summary-text {
+      font-size: 0.81rem;
+      color: #dbeafe;
+      margin-bottom: 8px;
+      line-height: 1.45;
+      font-weight: 700;
+    }
+
+    .schedule-entry {
+      background: rgba(15, 23, 42, 0.68);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 0.79rem;
+      color: #f1f5f9;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .alarm-row {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+
+    .empty-hint {
+      font-size: 0.8rem;
+      color: var(--sidebar-muted);
+      padding: 4px 2px;
+      line-height: 1.45;
+    }
+
+    /* المنطقة الرئيسية للدردشة */
+    .main-area {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      min-width: 0;
+      background: var(--bg-main);
+    }
+
+    .topbar {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-soft);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      padding: 8px 10px;
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+
+    .avatar-circle {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 1.15rem;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.22);
+    }
+
+    .title-group h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .title-group p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border-soft);
+      background: #fff;
+      color: var(--text-main);
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .action-btn:hover {
+      background: #f8fafc;
+    }
+
+    .google-btn {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .google-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .user-badge {
+      background: var(--accent-soft);
+      color: #1d4ed8;
+      border: 1px solid var(--accent-border);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: none;
+    }
+
+    .logout-btn {
+      background: #fef2f2;
+      color: var(--danger);
+      border-color: #fecaca;
+      display: none;
+    }
+
+    .messages-box {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 0;
+    }
+
+    .message {
+      max-width: 78%;
+      padding: 13px 16px;
+      border-radius: 16px;
+      line-height: 1.68;
+      font-size: 0.95rem;
+      word-wrap: break-word;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+
+    .user-message {
+      align-self: flex-start;
+      background: var(--primary);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .bot-message {
+      align-self: flex-end;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-soft);
+      border-bottom-left-radius: 4px;
+    }
+
+    .bot-message p + p,
+    .bot-message ul,
+    .bot-message .alert-box,
+    .bot-message .table-wrap {
+      margin-top: 10px;
+    }
+
+    .bot-message ul {
+      padding-right: 20px;
+    }
+
+    .alert-box {
+      background: var(--warn-bg);
+      border-right: 4px solid var(--warn-border);
+      color: var(--warn-text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      background: #fff;
+    }
+
+    th,
+    td {
+      border: 1px solid var(--border-soft);
+      padding: 8px 10px;
+      text-align: right;
+    }
+
+    th {
+      background: #f8fafc;
+      font-weight: 700;
+    }
+
+    .alarm-trigger-card {
+      align-self: center;
+      width: 100%;
+      max-width: 660px;
+      background: #fffbeb;
+      border: 2px solid var(--warn-border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-weight: 700;
+      color: var(--warn-text);
+    }
+
+    .dismiss-alarm-btn {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 9px;
+      background: var(--danger);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .dismiss-alarm-btn.stopped {
+      background: var(--success);
+      cursor: default;
+    }
+
+    .composer-wrap {
+      background: var(--bg-card);
+      border-top: 1px solid var(--border-soft);
+      padding: 12px 18px;
+    }
+
+    .composer-form {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chat-input {
+      flex: 1;
+      padding: 12px 14px;
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      font-size: 0.95rem;
+      outline: none;
+      background: #fff;
+    }
+
+    .chat-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .mic-btn {
+      padding: 12px 14px;
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      background: #f8fafc;
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .mic-btn.listening {
+      background: #fef2f2;
+      border-color: #fca5a5;
+      color: var(--danger);
+    }
+
+    .send-btn {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.94rem;
+      cursor: pointer;
+    }
+
+    .send-btn:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .send-btn:disabled,
+    .mic-btn:disabled,
+    .chat-input:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 860px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 300px;
+        z-index: 40;
+        transform: translateX(100%);
+        transition: transform 0.22s ease;
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .mobile-menu-btn {
+        display: inline-block;
+      }
+
+      .message {
+        max-width: 90%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <div class="brand-row">
+          <span class="brand-title">سجل صاحبي</span>
+          <span class="alarm-badge" id="alarm-count">منبهات: 0</span>
+        </div>
+        <button class="new-chat-btn" id="new-chat-btn" type="button">+ محادثة جديدة</button>
+      </div>
+
+      <div class="sidebar-scroll">
+        <div class="sidebar-section">
+          <div class="section-label">المحادثات المحفوظة</div>
+          <div class="history-list" id="history-list"></div>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="section-header">
+            <span class="section-label">جدول المواعيد</span>
+            <div class="section-actions">
+              <button class="mini-btn copy" id="copy-schedule-btn" type="button">نسخ الجدول</button>
+              <button class="mini-btn danger" id="clear-schedule-btn" type="button">مسح الجدول</button>
+            </div>
+          </div>
+          <div class="schedule-records-list" id="schedule-records-list"></div>
+          <div class="schedule-card-box">
+            <div class="schedule-summary-text" id="schedule-summary">جدول 1</div>
+            <div class="schedule-entries-list" id="sidebar-schedule-entries"></div>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="section-label">المنبهات الجاية</div>
+          <div class="alarms-list" id="sidebar-alarms-list"></div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-right">
+          <button class="mobile-menu-btn" id="toggle-sidebar-btn" type="button" title="القائمة">☰</button>
+          <div class="avatar-circle">ص</div>
+          <div class="title-group">
+            <h1 id="active-session-title">صاحبي</h1>
+            <p id="status-subtitle">صاحبك وأخوك • شات، جدول المواعيد، ومنبهات حية</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="action-btn" id="clear-current-btn" type="button">تفريغ الحالية</button>
+          <span class="user-badge" id="userName"></span>
+          <button class="action-btn google-btn" id="googleLoginBtn" type="button">دخول بـ Google</button>
+          <button class="action-btn logout-btn" id="logoutBtn" type="button">خروج</button>
+        </div>
+      </header>
+
+      <div class="messages-box" id="chat-messages"></div>
+
+      <div class="composer-wrap">
+        <form class="composer-form" id="chat-form">
+          <input
+            class="chat-input"
+            id="chat-input"
+            type="text"
+            autocomplete="off"
+            placeholder="اتكلم أو اكتب جدول المواعيد أو اطلب منبه..."
+          />
+          <button class="mic-btn" id="mic-btn" type="button">🎤 اتكلم</button>
+          <button class="send-btn" id="send-btn" type="submit">إرسال</button>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const BASE_STORAGE_SESSIONS_KEY = "sahbi_sessions_v1";
+    const BASE_STORAGE_ACTIVE_ID_KEY = "sahbi_active_session_v1";
+    const BASE_STORAGE_REMINDERS_KEY = "sahbi_reminders_v1";
+    const BASE_STORAGE_SCHEDULE_RECORDS_KEY = "sahbi_schedule_records_v2";
+    const BASE_STORAGE_ACTIVE_SCHEDULE_KEY = "sahbi_active_schedule_id_v2";
+    const LEGACY_MESSAGES_KEY = "sahbi_messages_v1";
+
+    const DEFAULT_SUBTITLE = "صاحبك وأخوك • شات، جدول المواعيد، ومنبهات حية";
+
+    const WELCOME_MESSAGE = {
+      sender: "bot",
+      text: "أهلاً بيك يا صاحبي، أنا **صاحبي**! مش مجرد أداة؛ أنا بتعامل معاك كصاحب وأخ واقف في ضهرك، أشجعك لما تكسل، أسمعك لما تحب تفضفض، وأشدك لفوق خطوة بخطوة.\n\nبساعدك في إيه؟\n- تنظيم **جدول المواعيد** والمذاكرة (لك أو لصاحبك في خانات مستقلة)\n- ضبط **المنبهات** والتذكيرات في مواعيدها تلقائياً (تذكير قبل الكلية بيوم ومنبه قبلها بساعتين)\n- ترتيب يومك ومهامك ومذاكرتك بالطريقة اللي تريحك\n- الدردشة والتشجيع المستمر في أي وقت\n\n[تنبيه]: ابدأ وقول لي عامل إيه النهاردة، أو احكي لي جدولك أو ميعاد كليتك."
+    };
+
+    const messagesBox = document.getElementById("chat-messages");
+    const form = document.getElementById("chat-form");
+    const input = document.getElementById("chat-input");
+    const micBtn = document.getElementById("mic-btn");
+    const sendBtn = document.getElementById("send-btn");
+    const newChatBtn = document.getElementById("new-chat-btn");
+    const clearCurrentBtn = document.getElementById("clear-current-btn");
+    const copyScheduleBtn = document.getElementById("copy-schedule-btn");
+    const clearScheduleBtn = document.getElementById("clear-schedule-btn");
+    const statusSubtitle = document.getElementById("status-subtitle");
+    const historyListEl = document.getElementById("history-list");
+    const activeTitleEl = document.getElementById("active-session-title");
+    const scheduleRecordsListEl = document.getElementById("schedule-records-list");
+    const sidebarScheduleEntriesEl = document.getElementById("sidebar-schedule-entries");
+    const scheduleSummaryEl = document.getElementById("schedule-summary");
+    const sidebarAlarmsListEl = document.getElementById("sidebar-alarms-list");
+    const alarmCountBadge = document.getElementById("alarm-count");
+    const sidebarEl = document.getElementById("sidebar");
+    const toggleSidebarBtn = document.getElementById("toggle-sidebar-btn");
+
+    let currentUserScope = "guest";
+
+    function scopedKey(baseKey) {
+      return currentUserScope === "guest" ? baseKey : `${baseKey}__${currentUserScope}`;
+    }
+
+    function speakArabic(_) {}
+    function stopSpeaking() {}
+
+    // نغمة المنبه عند وقت الرنين وتقف لما المستخدم يقول "تمام صحيت" أو "تمام أنا جاهز"
+    let alarmLoopTimer = null;
+    let alarmAudioCtx = null;
+    let isAlarmRinging = false;
+
+    function playMelodyCycle() {
+      if (!isAlarmRinging) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!alarmAudioCtx || alarmAudioCtx.state === "closed") {
+          alarmAudioCtx = new AudioCtx();
+        }
+        if (alarmAudioCtx.state === "suspended") {
+          alarmAudioCtx.resume().catch(() => {});
+        }
+
+        const now = alarmAudioCtx.currentTime;
+        const notes = [
+          { freq: 523.25, start: 0.0, dur: 0.24 },
+          { freq: 659.25, start: 0.26, dur: 0.24 },
+          { freq: 783.99, start: 0.52, dur: 0.28 },
+          { freq: 659.25, start: 0.84, dur: 0.34 },
+        ];
+
+        notes.forEach((n) => {
+          const osc = alarmAudioCtx.createOscillator();
+          const gain = alarmAudioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(n.freq, now + n.start);
+
+          gain.gain.setValueAtTime(0.0001, now + n.start);
+          gain.gain.exponentialRampToValueAtTime(0.11, now + n.start + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
+
+          osc.connect(gain);
+          gain.connect(alarmAudioCtx.destination);
+          osc.start(now + n.start);
+          osc.stop(now + n.start + n.dur + 0.02);
+        });
+      } catch (_) {}
+    }
+
+    function startContinuousAlarmMelody() {
+      stopContinuousAlarmMelody();
+      isAlarmRinging = true;
+      playMelodyCycle();
+      alarmLoopTimer = setInterval(playMelodyCycle, 1900);
+    }
+
+    function markDismissButtonsStopped() {
+      document.querySelectorAll(".dismiss-alarm-btn").forEach((btn) => {
+        btn.textContent = "✓ تم الإيقاف";
+        btn.classList.add("stopped");
+        btn.disabled = true;
+      });
+    }
+
+    function stopContinuousAlarmMelody() {
+      isAlarmRinging = false;
+      if (alarmLoopTimer) {
+        clearInterval(alarmLoopTimer);
+        alarmLoopTimer = null;
+      }
+      markDismissButtonsStopped();
+    }
+
+    function isWakeConfirmationPhrase(text) {
+      const normalized = String(text || "")
+        .replace(/[^\u0600-\u06FFa-zA-Z\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      return /(تمام\s*صحيت|تمام\s*انا\s*جاهز|تمام\s*أنا\s*جاهز|صحيت|أنا\s*جاهز|انا\s*جاهز)/i.test(normalized);
+    }
+
+    function appendWakeEncouragement(session, userPhrase) {
+      const reply = `عاش يا بطل! مادام قلت "${userPhrase}" يبقى يلا نبدأ خطوتنا فوراً من غير تأجيل.`;
+      session.messages.push({ sender: "bot", text: reply });
+      session.updatedAt = Date.now();
+      saveState();
+      renderHistoryList();
+      appendMessageElement({ sender: "bot", text: reply });
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isListening = false;
+
+    if (SpeechRecognition && micBtn) {
+      recognition = new SpeechRecognition();
+      recognition.lang = "ar-EG";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        isListening = true;
+        micBtn.classList.add("listening");
+        micBtn.textContent = "⏹️ بسمعك...";
+        statusSubtitle.textContent = "الميكروفون شغال... اتكلم براحتك";
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+        if (transcript) {
+          input.value = transcript;
+          input.focus();
+          form.requestSubmit();
+        }
+      };
+
+      recognition.onerror = (event) => {
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+          statusSubtitle.textContent = "الميكروفون غير مسموح به حالياً — اكتب رسالتك عادي في الخانة";
+        } else {
+          statusSubtitle.textContent = "تعذر التقاط الصوت — اكتب رسالتك أو جرّب الميكروفون تاني";
+        }
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        micBtn.classList.remove("listening");
+        micBtn.textContent = "🎤 اتكلم";
+        if (statusSubtitle.textContent.includes("الميكروفون شغال")) {
+          statusSubtitle.textContent = DEFAULT_SUBTITLE;
+        }
+      };
+
+      micBtn.addEventListener("click", () => {
+        if (!recognition) return;
+        if (isListening) {
+          recognition.stop();
+        } else {
+          try {
+            recognition.start();
+          } catch (_) {
+            statusSubtitle.textContent = "الميكروفون غير متاح دلوقتي — تقدر تكتب رسالتك مباشرة";
+          }
+        }
+      });
+    } else if (micBtn) {
+      micBtn.disabled = true;
+      micBtn.title = "الميكروفون غير مدعوم في هذا المتصفح — يمكنك الكتابة مباشرة";
+      statusSubtitle.textContent = "الميكروفون غير مدعوم هنا • الكتابة النصية شغالة بالكامل";
+    }
+
+    function createNewSession(initialMessages = [WELCOME_MESSAGE]) {
+      return {
+        id: `sess_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        title: "محادثة جديدة",
+        updatedAt: Date.now(),
+        messages: initialMessages,
+      };
+    }
+
+    function createScheduleRecord(id, title, entries = []) {
+      return {
+        id,
+        title,
+        entries: Array.isArray(entries) ? entries : [],
+      };
+    }
+
+    function loadSessions() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(scopedKey(BASE_STORAGE_SESSIONS_KEY)));
+        if (Array.isArray(saved) && saved.length > 0) return saved;
+      } catch (_) {}
+
+      if (currentUserScope === "guest") {
+        try {
+          const legacy = JSON.parse(localStorage.getItem(LEGACY_MESSAGES_KEY));
+          if (Array.isArray(legacy) && legacy.length > 0) {
+            return [createNewSession(legacy)];
+          }
+        } catch (_) {}
+      }
+
+      return [createNewSession()];
+    }
+
+    function loadReminders() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(scopedKey(BASE_STORAGE_REMINDERS_KEY)));
+        if (Array.isArray(saved)) return saved;
+      } catch (_) {}
+      return [];
+    }
+
+    function loadScheduleRecords() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(scopedKey(BASE_STORAGE_SCHEDULE_RECORDS_KEY)));
+        if (Array.isArray(saved) && saved.length > 0) {
+          return saved.map((rec, idx) =>
+            createScheduleRecord(
+              rec.id || `sched_${idx + 1}`,
+              `جدول ${idx + 1}`,
+              rec.entries
+            )
+          );
+        }
+      } catch (_) {}
+      return [createScheduleRecord("sched_1", "جدول 1", [])];
+    }
+
+    let sessions = loadSessions();
+    let activeSessionId = localStorage.getItem(scopedKey(BASE_STORAGE_ACTIVE_ID_KEY));
+    if (!sessions.some((s) => s.id === activeSessionId)) {
+      activeSessionId = sessions[0].id;
+    }
+
+    let reminders = loadReminders();
+    let scheduleRecords = loadScheduleRecords();
+    let activeScheduleId = localStorage.getItem(scopedKey(BASE_STORAGE_ACTIVE_SCHEDULE_KEY));
+    if (!scheduleRecords.some((r) => r.id === activeScheduleId)) {
+      activeScheduleId = scheduleRecords[0].id;
+    }
+
+    function renumberScheduleRecords() {
+      scheduleRecords.forEach((rec, idx) => {
+        rec.title = `جدول ${idx + 1}`;
+      });
+    }
+
+    function getActiveScheduleRecord() {
+      let rec = scheduleRecords.find((r) => r.id === activeScheduleId);
+      if (!rec) {
+        rec = scheduleRecords[0] || createScheduleRecord("sched_1", "جدول 1", []);
+        if (!scheduleRecords.length) scheduleRecords.push(rec);
+        activeScheduleId = rec.id;
+      }
+      return rec;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(scopedKey(BASE_STORAGE_SESSIONS_KEY), JSON.stringify(sessions));
+        localStorage.setItem(scopedKey(BASE_STORAGE_ACTIVE_ID_KEY), activeSessionId);
+      } catch (_) {}
+    }
+
+    function saveReminders() {
+      try {
+        localStorage.setItem(scopedKey(BASE_STORAGE_REMINDERS_KEY), JSON.stringify(reminders));
+      } catch (_) {}
+      renderAlarmsSidebar();
+    }
+
+    function saveScheduleRecords() {
+      renumberScheduleRecords();
+      try {
+        localStorage.setItem(scopedKey(BASE_STORAGE_SCHEDULE_RECORDS_KEY), JSON.stringify(scheduleRecords));
+        localStorage.setItem(scopedKey(BASE_STORAGE_ACTIVE_SCHEDULE_KEY), activeScheduleId);
+      } catch (_) {}
+      renderScheduleSidebar();
+    }
+
+    window.syncAccountStorage = function (user) {
+      const nextScope = user?.uid
+        ? `google_${encodeURIComponent(user.uid)}`
+        : user?.email
+        ? `google_${encodeURIComponent(user.email)}`
+        : "guest";
+
+      if (nextScope === currentUserScope) return;
+
+      currentUserScope = nextScope;
+      sessions = loadSessions();
+      activeSessionId = localStorage.getItem(scopedKey(BASE_STORAGE_ACTIVE_ID_KEY));
+      if (!sessions.some((s) => s.id === activeSessionId)) {
+        activeSessionId = sessions[0].id;
+      }
+
+      reminders = loadReminders();
+      scheduleRecords = loadScheduleRecords();
+      activeScheduleId = localStorage.getItem(scopedKey(BASE_STORAGE_ACTIVE_SCHEDULE_KEY));
+      if (!scheduleRecords.some((r) => r.id === activeScheduleId)) {
+        activeScheduleId = scheduleRecords[0].id;
+      }
+
+      saveState();
+      saveScheduleRecords();
+      saveReminders();
+      renderAll();
+    };
+
+    function getActiveSession() {
+      let current = sessions.find((s) => s.id === activeSessionId);
+      if (!current) {
+        current = createNewSession();
+        sessions.unshift(current);
+        activeSessionId = current.id;
+      }
+      return current;
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function formatInline(text) {
+      const safe = escapeHtml(text);
+      return safe.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+    }
+
+    function isSeparatorRow(line) {
+      return /^\|?[\s:-]+(\|[\s:-]+)+\|?$/.test(line.trim());
+    }
+
+    function parseRow(line) {
+      return line
+        .trim()
+        .replace(/^\|/, "")
+        .replace(/\|$/, "")
+        .split("|")
+        .map((cell) => formatInline(cell.trim()));
+    }
+
+    function formatMessage(rawText) {
+      const lines = String(rawText || "").replace(/\r\n/g, "\n").split("\n");
+      let html = "";
+      let i = 0;
+
+      while (i < lines.length) {
+        const line = lines[i].trim();
+        if (!line) {
+          i++;
+          continue;
+        }
+
+        if (
+          line.includes("|") &&
+          i + 1 < lines.length &&
+          isSeparatorRow(lines[i + 1])
+        ) {
+          const headers = parseRow(lines[i]);
+          i += 2;
+          const rows = [];
+          while (i < lines.length && lines[i].includes("|") && lines[i].trim() !== "") {
+            rows.push(parseRow(lines[i]));
+            i++;
+          }
+
+          html += '<div class="table-wrap"><table><thead><tr>';
+          headers.forEach((h) => {
+            html += `<th>${h}</th>`;
+          });
+          html += "</tr></thead><tbody>";
+          rows.forEach((r) => {
+            html += "<tr>";
+            r.forEach((c) => {
+              html += `<td>${c}</td>`;
+            });
+            html += "</tr>";
+          });
+          html += "</tbody></table></div>";
+          continue;
+        }
+
+        if (/^\[?تنبيه\]?\s*:/i.test(line)) {
+          const alertText = line.replace(/^\[?تنبيه\]?\s*:\s*/i, "");
+          html += `<div class="alert-box">تنبيه: ${formatInline(alertText)}</div>`;
+          i++;
+          continue;
+        }
+
+        if (/^([-*•]|\d+\.)\s+/.test(line)) {
+          html += "<ul>";
+          while (i < lines.length && /^([-*•]|\d+\.)\s+/.test(lines[i].trim())) {
+            const itemText = lines[i].trim().replace(/^([-*•]|\d+\.)\s+/, "");
+            html += `<li>${formatInline(itemText)}</li>`;
+            i++;
+          }
+          html += "</ul>";
+          continue;
+        }
+
+        html += `<p>${formatInline(line)}</p>`;
+        i++;
+      }
+
+      return html || `<p>${formatInline(rawText)}</p>`;
+    }
+
+  function isGenuineScheduleEntry(text) {
+      const clean = String(text || "").trim();
+      if (!clean) return false;
+
+      const normalized = clean
+        .toLowerCase()
+        .replace(/[^\u0600-\u06FFa-z0-9:\-\s|]/gi, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      const casualGreetings = [
+        "اهلا",
+        "أهلاً",
+        "أهلا",
+        "مرحبا",
+        "سلام",
+        "عامل ايه",
+        "عامل إيه",
+        "ازيك",
+        "إزيك",
+        "اخبارك ايه",
+        "أخبارك إيه",
+        "صباح الخير",
+        "مساء الخير",
+        "تمام",
+        "ماشي",
+        "شكرا",
+        "شكراً",
+        "ازيك يا صاحبي",
+        "إزيك يا صاحبي",
+        "عامل ايه يا صاحبي",
+        "عامل إيه يا صاحبي"
+      ];
+
+      if (casualGreetings.includes(normalized) && !clean.includes("|")) {
+        return false;
+      }
+
+      const hasMarkdownTable =
+        clean.includes("|") &&
+        /(جدول|مواعيد|السبت|الأحد|الاحد|الإثنين|الاثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|الجمعة|محاضرة|محاضرات|سكشن|مادة|مواد|مذاكرة|راحة)/i.test(
+          clean
+        );
+
+      const hasDayAndTimeOrSubject =
+        /(السبت|الأحد|الاحد|الإثنين|الاثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|الجمعة)/i.test(
+          clean
+        ) &&
+        /(\d{1,2}(:\d{2})?\s*(ص|م|صباحاً|صباحا|مساءً|مساء|am|pm)?|محاضرة|محاضرات|سكشن|مادة|مواد|امتحان|مذاكرة|جدول)/i.test(
+          clean
+        );
+
+      const hasExplicitScheduleWithItems =
+        /\bجدول\b/i.test(clean) &&
+        /(\d{1,2}(:\d{2})?|محاضرة|محاضرات|سكشن|مادة|مواد|مذاكرة|السبت|الأحد|الاحد|الإثنين|الاثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|الجمعة)/i.test(
+          clean
+        );
+
+      const hasClearStudyOrExamSlot =
+        /(محاضرة|محاضرات|سكشن|امتحان|مذاكرة)/i.test(clean) &&
+        /(\d{1,2}(:\d{2})?|الساعة|بكرة|غداً|غدا|السبت|الأحد|الاحد|الإثنين|الاثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|الجمعة)/i.test(
+          clean
+        );
+
+      return Boolean(
+        hasMarkdownTable ||
+          hasDayAndTimeOrSubject ||
+          hasExplicitScheduleWithItems ||
+          hasClearStudyOrExamSlot
+      );
+    }
+
+    function resolveTargetScheduleForTurn(userText, replyText) {
+      const text = String(userText || "").trim();
+      const reply = String(replyText || "").trim();
+      const isAnotherPersonRequest =
+        /(لزميلي|لصاحبي|لحد\s*تاني|لشخص\s*تاني|لواحد\s*زميلي|لواحد\s*صاحبي|اعمل\s*له\s*جدول|اعملي\s*له\s*جدول|جدول\s*له|جدول\s*لصاحبي|جدول\s*لزميلي)/i.test(
+          text
+        );
+
+      const hasScheduleTableOrPlan =
+        reply.includes("|") &&
+        /(جدول|مواعيد|السبت|الأحد|الاحد|الإثنين|الاثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|الجمعة|محاضرة|محاضرات|مذاكرة|مادة|مواد|راحة)/i.test(
+          `${text} ${reply}`
+        );
+
+      const currentRec = getActiveScheduleRecord();
+
+      if (isAnotherPersonRequest && hasScheduleTableOrPlan) {
+        if (currentRec.entries.length > 0) {
+          const nextNum = scheduleRecords.length + 1;
+          const newRec = createScheduleRecord(
+            `sched_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+            `جدول ${nextNum}`,
+            []
+          );
+          scheduleRecords.push(newRec);
+          activeScheduleId = newRec.id;
+          return newRec;
+        }
+      }
+
+      return currentRec;
+    }
+
+    function syncScheduleFromText(userText, replyText) {
+      const cleanUser = String(userText || "").trim();
+      const cleanReply = String(replyText || "").trim();
+      const combined = `${cleanUser}\n${cleanReply}`;
+
+      if (!isGenuineScheduleEntry(combined)) {
+        return false;
+      }
+
+      const targetRec = resolveTargetScheduleForTurn(cleanUser, cleanReply);
+      const lines = cleanReply.replace(/\r\n/g, "\n").split("\n");
+      const parsedEntries = [];
+
+      lines.forEach((rawLine) => {
+        const line = rawLine.trim();
+        if (!line || isSeparatorRow(line)) return;
+
+        if (line.includes("|")) {
+          const cells = line
+            .replace(/^\|/, "")
+            .replace(/\|$/, "")
+            .split("|")
+            .map((c) => c.replace(/\*\*/g, "").trim())
+            .filter(Boolean);
+
+          if (cells.length >= 2) {
+            parsedEntries.push(cells.join(" • "));
+          }
+        } else if (/^([-*•]|\d+\.)\s+/.test(line)) {
+          const cleanBullet = line
+            .replace(/^([-*•]|\d+\.)\s+/, "")
+            .replace(/\*\*/g, "")
+            .trim();
+          if (cleanBullet.length > 1 && isGenuineScheduleEntry(cleanBullet)) {
+            parsedEntries.push(cleanBullet);
+          }
+        }
+      });
+
+      if (parsedEntries.length > 0) {
+        targetRec.entries = parsedEntries.slice(0, 14);
+        saveScheduleRecords();
+        return true;
+      }
+
+      if (cleanUser.length > 1 && isGenuineScheduleEntry(cleanUser)) {
+        if (!targetRec.entries.includes(cleanUser)) {
+          targetRec.entries.push(cleanUser);
+          saveScheduleRecords();
+          return true;
+        }
+      }
+
+      return false;
+    }
+
+    function renderScheduleSidebar() {
+      renumberScheduleRecords();
+      scheduleRecordsListEl.innerHTML = "";
+      sidebarScheduleEntriesEl.innerHTML = "";
+
+      scheduleRecords.forEach((rec) => {
+        const chip = document.createElement("div");
+        chip.className = `schedule-record-chip ${rec.id === activeScheduleId ? "active" : ""}`;
+
+        const label = document.createElement("span");
+        label.textContent = `${rec.title} (${rec.entries.length})`;
+        label.addEventListener("click", () => {
+          activeScheduleId = rec.id;
+          saveScheduleRecords();
+        });
+
+        chip.appendChild(label);
+
+        if (scheduleRecords.length > 1) {
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.title = "حذف الجدول";
+          delBtn.textContent = "×";
+          delBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            scheduleRecords = scheduleRecords.filter((r) => r.id !== rec.id);
+            if (!scheduleRecords.length) {
+              scheduleRecords.push(createScheduleRecord("sched_1", "جدول 1", []));
+            }
+            if (activeScheduleId === rec.id) {
+              activeScheduleId = scheduleRecords[0].id;
+            }
+            saveScheduleRecords();
+          });
+          chip.appendChild(delBtn);
+        }
+
+        scheduleRecordsListEl.appendChild(chip);
+      });
+
+      const currentRec = getActiveScheduleRecord();
+      scheduleSummaryEl.textContent = currentRec.title;
+
+      const validEntries = (currentRec.entries || []).filter((e) =>
+        isGenuineScheduleEntry(e)
+      );
+
+      if (validEntries.length === 0) {
+        sidebarScheduleEntriesEl.innerHTML =
+          '<div class="empty-hint">مفيش بنود في هذا الجدول حالياً.</div>';
+        return;
+      }
+
+      validEntries.forEach((entryText) => {
+        const row = document.createElement("div");
+        row.className = "schedule-entry";
+        row.textContent = entryText;
+        sidebarScheduleEntriesEl.appendChild(row);
+      });
+    }
+
+    function appendMessageElement(item, options = {}) {
+      const div = document.createElement("div");
+      if (item.sender === "alarm") {
+        div.className = "alarm-trigger-card";
+        const labelSpan = document.createElement("span");
+        labelSpan.textContent = item.text;
+
+        const stopBtn = document.createElement("button");
+        stopBtn.type = "button";
+        if (options.activeAlarm) {
+          stopBtn.className = "dismiss-alarm-btn";
+          stopBtn.textContent = "تمام صحيت (إيقاف النغمة)";
+          stopBtn.addEventListener("click", () => {
+            stopContinuousAlarmMelody();
+          });
+        } else {
+          stopBtn.className = "dismiss-alarm-btn stopped";
+          stopBtn.textContent = "✓ تم الإيقاف";
+          stopBtn.disabled = true;
+        }
+
+        div.appendChild(labelSpan);
+        div.appendChild(stopBtn);
+      } else if (item.sender === "user") {
+        div.className = "message user-message";
+        div.textContent = item.text;
+      } else {
+        div.className = "message bot-message";
+        div.innerHTML = formatMessage(item.text);
+      }
+      messagesBox.appendChild(div);
+      messagesBox.scrollTop = messagesBox.scrollHeight;
+      return div;
+    }
+
+    function renderHistoryList() {
+      historyListEl.innerHTML = "";
+      sessions.forEach((sess) => {
+        const item = document.createElement("div");
+        item.className = `history-item ${sess.id === activeSessionId ? "active" : ""}`;
+
+        const meta = document.createElement("div");
+        meta.className = "history-meta";
+        const dateLabel = new Date(sess.updatedAt).toLocaleTimeString("ar-EG", {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+        meta.innerHTML = `
+          <div class="history-title">${escapeHtml(sess.title || "محادثة")}</div>
+          <div class="history-date">${dateLabel}</div>
+        `;
+        meta.addEventListener("click", () => {
+          activeSessionId = sess.id;
+          saveState();
+          renderAll();
+          sidebarEl.classList.remove("open");
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "del-session-btn";
+        delBtn.title = "حذف المحادثة";
+        delBtn.textContent = "×";
+        delBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          sessions = sessions.filter((s) => s.id !== sess.id);
+          if (sessions.length === 0) {
+            const fresh = createNewSession();
+            sessions.push(fresh);
+            activeSessionId = fresh.id;
+          } else if (activeSessionId === sess.id) {
+            activeSessionId = sessions[0].id;
+          }
+          saveState();
+          renderAll();
+        });
+
+        item.appendChild(meta);
+        item.appendChild(delBtn);
+        historyListEl.appendChild(item);
+      });
+    }
+
+    function renderActiveMessages() {
+      const current = getActiveSession();
+      activeTitleEl.textContent = current.title === "محادثة جديدة" ? "صاحبي" : current.title;
+      messagesBox.innerHTML = "";
+      current.messages.forEach((msg) => appendMessageElement(msg, { activeAlarm: false }));
+    }
+
+    function renderAlarmsSidebar() {
+      alarmCountBadge.textContent = `منبهات: ${reminders.length}`;
+      sidebarAlarmsListEl.innerHTML = "";
+
+      if (reminders.length === 0) {
+        sidebarAlarmsListEl.innerHTML = '<div class="empty-hint">مفيش منبهات شغالة حالياً.</div>';
+        return;
+      }
+
+      reminders.forEach((rem) => {
+        const row = document.createElement("div");
+        row.className = "alarm-row";
+        const dateObj = new Date(rem.triggerAt);
+        const dayShort = dateObj.toLocaleDateString("ar-EG", { weekday: "short" });
+        const timeLabel = dateObj.toLocaleTimeString("ar-EG", {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+
+        const span = document.createElement("span");
+        span.textContent = `${rem.title} • ${dayShort} ${timeLabel}`;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.title = "إلغاء المنبه";
+        btn.textContent = "×";
+        btn.addEventListener("click", () => {
+          reminders = reminders.filter((r) => r.id !== rem.id);
+          saveReminders();
+        });
+
+        row.appendChild(span);
+        row.appendChild(btn);
+        sidebarAlarmsListEl.appendChild(row);
+      });
+    }
+
+    function renderAll() {
+      renderHistoryList();
+      renderActiveMessages();
+      renderScheduleSidebar();
+      renderAlarmsSidebar();
+    }
+
+    function extractTitleFromUserText(userText) {
+      return (
+        String(userText || "")
+          .replace(
+            /(منبه|فكرني|ذكرني|نبهني|بعد|كمان|الساعة|ساعة|دقيقة|دقيقه|دقايق|دقائق|ثانية|ثواني|\d+|:|صباحاً|صباحا|مساءً|مساء|بالليل|الظهر|العصر|المغرب|الفجر)/gi,
+            " "
+          )
+          .replace(/\s+/g, " ")
+          .trim() || "تذكير من صاحبي"
+      );
+    }
+
+    function parseClockParts(str) {
+      if (!str || typeof str !== "string") return null;
+      const match = str.match(
+        /(?:الساعة\s*)?(\d{1,2})(?::(\d{2}))?\s*(صباحاً|صباحا|مساءً|مساء|بالليل|الظهر|العصر|المغرب|الفجر|am|pm)?/i
+      );
+      if (!match) return null;
+
+      let hh = Number(match[1]);
+      const mm = match[2] ? Number(match[2]) : 0;
+      const period = (match[3] || "").toLowerCase();
+
+      if (/(مساءً|مساء|بالليل|الظهر|العصر|المغرب|pm)/.test(period) && hh < 12) hh += 12;
+      if (/(صباحاً|صباحا|الفجر|am)/.test(period) && hh === 12) hh = 0;
+      if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+
+      return { hh, mm };
+    }
+
+    function parseClockTimeToTimestamp(timeStr) {
+      const parts = parseClockParts(timeStr);
+      if (!parts) return null;
+
+      const now = new Date();
+      const target = new Date(now);
+      target.setHours(parts.hh, parts.mm, 0, 0);
+      if (target.getTime() <= now.getTime()) {
+        target.setDate(target.getDate() + 1);
+      }
+      return target.getTime();
+    }
+
+    function extractAlarmFromReply(replyText) {
+      if (!replyText || typeof replyText !== "string") {
+        return { parsedReminder: null, cleanedReply: replyText || "" };
+      }
+
+      let parsedReminder = null;
+      const cleanedReply = replyText
+        .replace(/\[منبه\]\s*:\s*(\{[\s\S]*?\})/g, (_, jsonBlock) => {
+          if (!parsedReminder) {
+            try {
+              const obj = JSON.parse(jsonBlock);
+              let triggerAt = null;
+
+              if (obj.triggerAt) {
+                const ts = Number(obj.triggerAt);
+                if (Number.isFinite(ts)) triggerAt = ts;
+              }
+
+              if (!triggerAt && obj.delayMinutes !== undefined && obj.delayMinutes !== null && obj.delayMinutes !== "") {
+                const mins = Number(obj.delayMinutes);
+                if (Number.isFinite(mins) && mins > 0) {
+                  triggerAt = Date.now() + mins * 60 * 1000;
+                }
+              }
+
+              if (!triggerAt && obj.delaySeconds !== undefined && obj.delaySeconds !== null && obj.delaySeconds !== "") {
+                const secs = Number(obj.delaySeconds);
+                if (Number.isFinite(secs) && secs > 0) {
+                  triggerAt = Date.now() + secs * 1000;
+                }
+              }
+
+              if (!triggerAt && obj.time) {
+                triggerAt = parseClockTimeToTimestamp(String(obj.time));
+              }
+
+              if (triggerAt) {
+                parsedReminder = {
+                  title: obj.title ? String(obj.title).trim() : "",
+                  triggerAt,
+                  sessionId: activeSessionId,
+                };
+              }
+            } catch (_) {}
+          }
+          return "";
+        })
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+
+      return { parsedReminder, cleanedReply };
+    }
+
+    function fallbackParseFromUser(userText) {
+      if (!/(منبه|فكرني|ذكرني|نبهني)/i.test(userText)) return null;
+
+      let triggerAt = null;
+      const delayMatch = userText.match(
+        /(?:بعد|كمان)\s*(\d+)?\s*(دقيقة|دقيقه|دقائق|ساعة|ساعات|ثانية|ثواني)/i
+      );
+      if (delayMatch) {
+        const num = delayMatch[1] ? Number(delayMatch[1]) : 1;
+        const unit = delayMatch[2];
+        let ms = num * 60 * 1000;
+        if (/ساعة|ساعات/.test(unit)) ms = num * 60 * 60 * 1000;
+        if (/ثانية|ثواني/.test(unit)) ms = num * 1000;
+        triggerAt = Date.now() + ms;
+      } else {
+        triggerAt = parseClockTimeToTimestamp(userText);
+      }
+
+      if (!triggerAt) return null;
+      return {
+        title: extractTitleFromUserText(userText),
+        triggerAt,
+        sessionId: activeSessionId,
+      };
+    }
+
+    function scheduleReminder(reminderData, userText) {
+      if (!reminderData || !reminderData.triggerAt) return null;
+      const rawTs = Number(reminderData.triggerAt);
+      if (!Number.isFinite(rawTs)) return null;
+
+      const triggerAt = Math.max(rawTs, Date.now() + 2000);
+
+      const cleanTitle =
+        (reminderData.title && String(reminderData.title).trim()) ||
+        extractTitleFromUserText(userText);
+
+      const duplicate = reminders.find(
+        (r) => r.title === cleanTitle && Math.abs(r.triggerAt - triggerAt) < 15000
+      );
+      if (duplicate) return duplicate;
+
+      const newReminder = {
+        id: `rem_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        title: cleanTitle,
+        triggerAt,
+        sessionId: reminderData.sessionId || activeSessionId,
+      };
+
+      reminders.push(newReminder);
+      reminders.sort((a, b) => a.triggerAt - b.triggerAt);
+      saveReminders();
+      return newReminder;
+    }
+
+    function extractAllCollegeEvents(text) {
+      const clean = String(text || "").trim();
+      if (!clean) return [];
+
+      const dayMatchers = [
+        { label: "الأحد", idx: 0, re: /(?:يوم\s*)?(?:الأحد|الاحد|أحد|احد)/gi },
+        { label: "الإثنين", idx: 1, re: /(?:يوم\s*)?(?:الإثنين|الاثنين|إثنين|اثنين)/gi },
+        { label: "الثلاثاء", idx: 2, re: /(?:يوم\s*)?(?:الثلاثاء|ثلاثاء)/gi },
+        { label: "الأربعاء", idx: 3, re: /(?:يوم\s*)?(?:الأربعاء|الاربعاء|أربعاء|اربعاء)/gi },
+        { label: "الخميس", idx: 4, re: /(?:يوم\s*)?(?:الخميس|خميس)/gi },
+        { label: "الجمعة", idx: 5, re: /(?:يوم\s*)?(?:الجمعة|جمعة)/gi },
+        { label: "السبت", idx: 6, re: /(?:يوم\s*)?(?:السبت|سبت)/gi },
+      ];
+
+      const occurrences = [];
+      dayMatchers.forEach((d) => {
+        d.re.lastIndex = 0;
+        let m;
+        while ((m = d.re.exec(clean)) !== null) {
+          occurrences.push({ label: d.label, idx: d.idx, pos: m.index });
+        }
+      });
+
+      occurrences.sort((a, b) => a.pos - b.pos);
+
+      const now = new Date();
+      const events = [];
+
+      if (occurrences.length > 0) {
+        for (let i = 0; i < occurrences.length; i++) {
+          const cur = occurrences[i];
+          const nextPos = i + 1 < occurrences.length ? occurrences[i + 1].pos : clean.length;
+          const segment = clean.slice(cur.pos, nextPos);
+          const parts = parseClockParts(segment);
+          if (!parts) continue;
+
+          const target = new Date(now);
+          target.setHours(parts.hh, parts.mm, 0, 0);
+          let diff = (cur.idx - target.getDay() + 7) % 7;
+          target.setDate(target.getDate() + diff);
+
+          const twoHoursBefore = target.getTime() - 2 * 60 * 60 * 1000;
+          if (twoHoursBefore <= Date.now() + 3000) {
+            target.setDate(target.getDate() + 7);
+          }
+
+          events.push({
+            label: cur.label,
+            timestamp: target.getTime(),
+          });
+        }
+      } else if (/(بكرة|غداً|غدا|بعد\s*بكرة|بعد\s*غد)/i.test(clean)) {
+        const parts = parseClockParts(clean);
+        if (parts) {
+          const target = new Date(now);
+          target.setHours(parts.hh, parts.mm, 0, 0);
+          if (/(بعد\s*بكرة|بعد\s*غد)/i.test(clean)) {
+            target.setDate(target.getDate() + 2);
+          } else {
+            target.setDate(target.getDate() + 1);
+          }
+          events.push({
+            label: "بكرة",
+            timestamp: target.getTime(),
+          });
+        }
+      }
+
+      return events;
+    }
+
+    function scheduleAutoCollegeAlarms(userText) {
+      const clean = String(userText || "").trim();
+      const events = extractAllCollegeEvents(clean);
+      const hasCollegeKeyword = /(كلية|محاضرة|محاضرات|سكشن|ميعاد|موعد|عندي|نازل|رايح)/i.test(clean);
+      if (!hasCollegeKeyword || events.length === 0) return [];
+
+      const created = [];
+
+      events.forEach((ev) => {
+        const oneDayBefore = ev.timestamp - 24 * 60 * 60 * 1000;
+        const twoHoursBefore = ev.timestamp - 2 * 60 * 60 * 1000;
+
+        const dayBeforeRem = scheduleReminder(
+          {
+            title: `تذكير محاضرة ${ev.label} بكرة (جهّز حاجتك من بدري)`,
+            triggerAt: oneDayBefore > Date.now() + 2000 ? oneDayBefore : twoHoursBefore,
+            sessionId: activeSessionId,
+          },
+          clean
+        );
+        if (dayBeforeRem) created.push(dayBeforeRem);
+
+        const twoHoursRem = scheduleReminder(
+          {
+            title: `منبه محاضرة ${ev.label} (فاضي ساعتين على الميعاد)`,
+            triggerAt: twoHoursBefore,
+            sessionId: activeSessionId,
+          },
+          clean
+        );
+        if (twoHoursRem) created.push(twoHoursRem);
+      });
+
+      return created;
+    }
+
+    function triggerDueReminders() {
+      const now = Date.now();
+      const due = reminders.filter((r) => r.triggerAt <= now);
+      if (due.length === 0) return;
+
+      reminders = reminders.filter((r) => r.triggerAt > now);
+      saveReminders();
+
+      let shouldRing = false;
+
+      due.forEach((rem) => {
+        const alertText = `⏰ منبه صاحبي الآن: ${rem.title}! (قول لي "تمام صحيت" أو "تمام أنا جاهز")`;
+        shouldRing = true;
+
+        const targetSession =
+          sessions.find((s) => s.id === rem.sessionId) || getActiveSession();
+        targetSession.messages.push({ sender: "alarm", text: alertText });
+        targetSession.updatedAt = Date.now();
+
+        if (targetSession.id === activeSessionId) {
+          appendMessageElement({ sender: "alarm", text: alertText }, { activeAlarm: true });
+        }
+      });
+
+      saveState();
+
+      if (shouldRing) {
+        startContinuousAlarmMelody();
+        if ("Notification" in window && Notification.permission === "granted") {
+          try {
+            new Notification("منبه صاحبي", { body: due[0].title });
+          } catch (_) {}
+        }
+      }
+    }
+
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission().catch(() => {});
+    }
+
+    newChatBtn.addEventListener("click", () => {
+      const fresh = createNewSession();
+      sessions.unshift(fresh);
+      activeSessionId = fresh.id;
+      saveState();
+      renderAll();
+      sidebarEl.classList.remove("open");
+      input.focus();
+    });
+
+    clearCurrentBtn.addEventListener("click", () => {
+      const current = getActiveSession();
+      current.messages = [WELCOME_MESSAGE];
+      current.title = "محادثة جديدة";
+      current.updatedAt = Date.now();
+      saveState();
+      renderAll();
+      input.focus();
+    });
+
+    copyScheduleBtn.addEventListener("click", async () => {
+      const currentRec = getActiveScheduleRecord();
+      if (!currentRec.entries || currentRec.entries.length === 0) {
+        statusSubtitle.textContent = "مفيش بنود في الجدول عشان تتنسخ";
+        return;
+      }
+
+      const shareText = `${currentRec.title}\n` + currentRec.entries.map((e) => `• ${e}`).join("\n");
+      try {
+        await navigator.clipboard.writeText(shareText);
+        const oldText = copyScheduleBtn.textContent;
+        copyScheduleBtn.textContent = "تم النسخ ✓";
+        setTimeout(() => {
+          copyScheduleBtn.textContent = oldText;
+        }, 1600);
+      } catch (_) {
+        statusSubtitle.textContent = "تعذر النسخ التلقائي — يمكنك تحديد النص ونسخه";
+      }
+    });
+
+    clearScheduleBtn.addEventListener("click", () => {
+      const currentRec = getActiveScheduleRecord();
+      currentRec.entries = [];
+      saveScheduleRecords();
+    });
+
+    toggleSidebarBtn.addEventListener("click", () => {
+      sidebarEl.classList.toggle("open");
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+
+      if (isListening && recognition) {
+        try {
+          recognition.stop();
+        } catch (_) {}
+      }
+
+      const currentSession = getActiveSession();
+      currentSession.messages.push({ sender: "user", text });
+      if (currentSession.title === "محادثة جديدة") {
+        currentSession.title = text.slice(0, 28);
+      }
+      currentSession.updatedAt = Date.now();
+      saveState();
+      renderHistoryList();
+      appendMessageElement({ sender: "user", text });
+
+      input.value = "";
+
+      if (isAlarmRinging && isWakeConfirmationPhrase(text)) {
+        stopContinuousAlarmMelody();
+        appendWakeEncouragement(currentSession, text);
+        input.focus();
+        return;
+      }
+
+      input.disabled = true;
+      sendBtn.disabled = true;
+      if (micBtn) micBtn.disabled = true;
+
+      const typingDiv = document.createElement("div");
+      typingDiv.className = "message bot-message";
+      typingDiv.textContent = "صاحبي بيفكر ويكتب لك...";
+      messagesBox.appendChild(typingDiv);
+      messagesBox.scrollTop = messagesBox.scrollHeight;
+
+      try {
+        const historyForApi = currentSession.messages
+          .filter((m) => m.sender === "user" || m.sender === "bot")
+          .slice(-12);
+
+        const activeRec = getActiveScheduleRecord();
+
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: text,
+            history: historyForApi,
+            currentSchedule: activeRec.entries,
+            activeScheduleTitle: activeRec.title,
+            clientNow: Date.now(),
+            clientTimezoneOffsetMinutes: new Date().getTimezoneOffset(),
+          }),
+        });
+
+        const data = await response.json();
+        typingDiv.remove();
+
+        const rawReply =
+          data.reply || "حصلت مشكلة بسيطة في الرد، جرّب تبعت لي تاني يا صاحبي.";
+
+        const { parsedReminder, cleanedReply } = extractAlarmFromReply(rawReply);
+
+        let scheduled =
+          scheduleReminder(data.reminder, text) ||
+          scheduleReminder(parsedReminder, text) ||
+          scheduleReminder(fallbackParseFromUser(text), text);
+
+        const autoCollegeList = scheduleAutoCollegeAlarms(text);
+
+        let finalReply = cleanedReply || rawReply;
+        syncScheduleFromText(text, finalReply);
+
+        if (autoCollegeList.length > 0) {
+          const summaryLines = autoCollegeList
+            .map((item) => {
+              const t = new Date(item.triggerAt).toLocaleTimeString("ar-EG", {
+                hour: "2-digit",
+                minute: "2-digit",
+              });
+              return `• ${item.title} (${t})`;
+            })
+            .join("\n");
+          finalReply = `${finalReply}\n\n[تنبيه]: ظبطت لك تلقائي:\n${summaryLines}`;
+        } else if (scheduled) {
+          const timeStr = new Date(scheduled.triggerAt).toLocaleTimeString("ar-EG", {
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+          if (!finalReply.includes(scheduled.title)) {
+            finalReply = `${finalReply}\n\n[تنبيه]: تم ضبط المنبه "${scheduled.title}" الساعة ${timeStr}.`;
+          }
+        }
+
+        currentSession.messages.push({ sender: "bot", text: finalReply });
+        currentSession.updatedAt = Date.now();
+        saveState();
+        renderHistoryList();
+        appendMessageElement({ sender: "bot", text: finalReply });
+      } catch (err) {
+        typingDiv.remove();
+        syncScheduleFromText(text, "");
+        const fallbackData = fallbackParseFromUser(text);
+        const scheduled = scheduleReminder(fallbackData, text);
+        const autoCollegeList = scheduleAutoCollegeAlarms(text);
+
+        const errText =
+          autoCollegeList.length > 0 || scheduled
+            ? "ظبطت لك المنبه والتذكير تلقائياً، بس السيرفر فيه مشكلة مؤقتة في الرد. جرّب تكلمني تاني بعد شوية."
+            : "مش قادر أوصل للسيرفر دلوقتي. اتأكد إن السيرفر شغال وجرّب تاني.";
+
+        currentSession.messages.push({ sender: "bot", text: errText });
+        currentSession.updatedAt = Date.now();
+        saveState();
+        renderHistoryList();
+        appendMessageElement({ sender: "bot", text: errText });
+      } finally {
+        input.disabled = false;
+        sendBtn.disabled = false;
+        if (micBtn && SpeechRecognition) micBtn.disabled = false;
+        input.focus();
+      }
+    });
+
+    renderAll();
+    setInterval(triggerDueReminders, 1000);
+    triggerDueReminders();
+    input.focus();
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
