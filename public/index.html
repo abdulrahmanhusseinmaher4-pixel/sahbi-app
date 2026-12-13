@@ -1991,7 +1991,9 @@
   const userNameEl = document.getElementById("userName");
 
   if (googleLoginBtn) {
-    googleLoginBtn.addEventListener("click", async () => {
+googleLoginBtn.addEventListener("click", async (e) => {
+  e.preventDefault();
+e.stopPropagation();
       try {
         await loginWithGoogle();
       } catch (err) {
