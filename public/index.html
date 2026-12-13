@@ -1983,3 +1983,50 @@
       });
     }
   </script>
+<script type="module">
+  import { loginWithGoogle, logoutUser, watchAuthState } from "./auth-google.js";
+
+  const googleLoginBtn = document.getElementById("googleLoginBtn");
+  const logoutBtn = document.getElementById("logoutBtn");
+  const userNameEl = document.getElementById("userName");
+
+  if (googleLoginBtn) {
+    googleLoginBtn.addEventListener("click", async () => {
+      try {
+        await loginWithGoogle();
+      } catch (err) {
+        console.error(err);
+      }
+    });
+  }
+
+  if (logoutBtn) {
+    logoutBtn.addEventListener("click", async () => {
+      try {
+        await logoutUser();
+      } catch (err) {
+        console.error(err);
+      }
+    });
+  }
+
+  watchAuthState((user) => {
+    if (user) {
+      if (userNameEl) {
+        userNameEl.textContent = user.displayName || user.email || "حساب Google";
+        userNameEl.style.display = "inline-block";
+      }
+      if (googleLoginBtn) googleLoginBtn.style.display = "none";
+      if (logoutBtn) logoutBtn.style.display = "inline-block";
+    } else {
+      if (userNameEl) {
+        userNameEl.textContent = "";
+        userNameEl.style.display = "none";
+      }
+      if (googleLoginBtn) googleLoginBtn.style.display = "inline-block";
+      if (logoutBtn) logoutBtn.style.display = "none";
+    }
+  });
+</script>
+</body>
+</html>
