@@ -632,6 +632,34 @@
         max-width: 90%;
       }
     }
+
+    @media (max-width: 600px) {
+      .composer-wrap {
+        padding: 10px 12px;
+      }
+
+      .composer-form {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .chat-input {
+        flex: 1 1 100%;
+        width: 100%;
+        min-width: 0;
+      }
+
+      .mic-btn,
+      .send-btn {
+        flex-shrink: 0;
+        min-height: 40px;
+      }
+
+      .send-btn {
+        margin-inline-start: auto;
+        padding: 10px 18px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1140,7 +1168,7 @@
       return html || `<p>${formatInline(rawText)}</p>`;
     }
 
-  function isGenuineScheduleEntry(text) {
+    function isGenuineScheduleEntry(text) {
       const clean = String(text || "").trim();
       if (!clean) return false;
 
@@ -1160,18 +1188,6 @@
         "عامل إيه",
         "ازيك",
         "إزيك",
-        "اخبارك ايه",
-        "أخبارك إيه",
-        "صباح الخير",
-        "مساء الخير",
-        "تمام",
-        "ماشي",
-        "شكرا",
-        "شكراً",
-        "ازيك يا صاحبي",
-        "إزيك يا صاحبي",
-        "عامل ايه يا صاحبي",
-        "عامل إيه يا صاحبي"
       ];
 
       if (casualGreetings.includes(normalized) && !clean.includes("|")) {
@@ -1991,9 +2007,9 @@
   const userNameEl = document.getElementById("userName");
 
   if (googleLoginBtn) {
-googleLoginBtn.addEventListener("click", async (e) => {
-  e.preventDefault();
-e.stopPropagation();
+    googleLoginBtn.addEventListener("click", async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
       try {
         await loginWithGoogle();
       } catch (err) {
