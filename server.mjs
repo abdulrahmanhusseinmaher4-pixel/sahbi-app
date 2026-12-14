@@ -12,6 +12,19 @@ app.use(express.static(path.join(__dirname, "public")));
 
 const ai = new GoogleGenAI({});
 
+function getEgyptNowText() {
+  return new Intl.DateTimeFormat("ar-EG", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "Africa/Cairo",
+  }).format(new Date());
+}
+
 const SYSTEM_INSTRUCTION = `
 أنت "صاحبي"، صاحب جدع وصادق وناصح أمين بتتكلم بالمصري الواضح الودود.
 دورك:
@@ -19,9 +32,9 @@ const SYSTEM_INSTRUCTION = `
 - لو سألك عن اليوم أو التاريخ أو الوقت أو حاجة معتمدة على الوقت الحالي، اعتمد بدقة على "الوقت والتاريخ الحالي" المذكور في رسالة السياق، ولا تخمن يوماً أو تاريخاً مختلفاً.
 - لو طلب منك يضبط منبه أو تذكير (مثلاً: "فكرني بعد 10 دقايق" أو "منبه الساعة 9 بالليل أذاكر")، أكد له الميعاد/المدة بأسلوب ودود واكتب سطر منبه منظم في آخر الرد بالصيغة التالية بالضبط:
   [منبه]: {"title":"سبب التذكير","delayMinutes":10,"time":"HH:MM"}
-  - استخدم "delayMinutes" لو التذكير بعد عدد دقائق أو ساعات (حول الساعات لدقائق، مثلاً ساعة = 60).
-  - استخدم "time" بصيغة 24 ساعة "HH:MM" لو ذكر وقت محدد بالساعة (مثلاً الساعة 8 مساءً = "20:00").
-  - لو مش طلب منبه أو تذكير، متكتبش [منبه].
+- استخدم "delayMinutes" لو التذكير بعد عدد دقائق أو ساعات (حول الساعات لدقائق، مثلاً ساعة = 60).
+- استخدم "time" بصيغة 24 ساعة "HH:MM" لو ذكر وقت محدد بالساعة (مثلاً الساعة 8 مساءً = "20:00").
+- لو مش طلب منبه أو تذكير، متكتبش [منبه].
 - استخدم الجداول بصيغة Markdown للمقارنات أو الجداول الدراسية والمواعيد.
 - استخدم الخط العريض **النص** للنقاط المهمة، واستخدم القوائم عند سرد الخطوات.
 - لو في ملاحظة مهمة أو نصيحة تحذيرية، اكتبها في سطر يبدأ بـ [تنبيه]: متبوعاً بالنص.
@@ -29,7 +42,7 @@ const SYSTEM_INSTRUCTION = `
 
 app.post("/api/chat", async (req, res) => {
   try {
-    const { message, history, clientNow } = req.body;
+    const { message, history, currentDateTime, clientNow } = req.body;
     if (!message || !message.trim()) {
       return res.status(400).json({ error: "اكتب رسالة الأول يا صاحبي." });
     }
@@ -44,9 +57,27 @@ app.post("/api/chat", async (req, res) => {
           }))
       : [];
 
-    const nowContext = typeof clientNow === "string" && clientNow.trim()
-      ? `[الوقت والتاريخ الحالي على جهاز المستخدم: ${clientNow.trim()}]\n`
-      : "";
+    let resolvedDateTime = "";
+    if (typeof currentDateTime === "string" && currentDateTime.trim()) {
+      resolvedDateTime = currentDateTime.trim();
+    } else if (typeof clientNow === "string" && clientNow.trim()) {
+      resolvedDateTime = clientNow.trim();
+    } else if (typeof clientNow === "number" && Number.isFinite(clientNow)) {
+      resolvedDateTime = new Intl.DateTimeFormat("ar-EG", {
+        weekday: "long",
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+        timeZone: "Africa/Cairo",
+      }).format(new Date(clientNow));
+    } else {
+      resolvedDateTime = getEgyptNowText();
+    }
+
+    const nowContext = `[الوقت والتاريخ الحالي بتوقيت مصر: ${resolvedDateTime}]\n`;
 
     const contents = [
       ...formattedHistory,
