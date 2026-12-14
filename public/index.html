@@ -1913,7 +1913,16 @@
           .slice(-12);
 
         const activeRec = getActiveScheduleRecord();
-
+const egyptNowText = new Intl.DateTimeFormat("ar-EG", {
+  weekday: "long",
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: "Africa/Cairo",
+}).format(new Date());
         const response = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1923,7 +1932,7 @@
             currentSchedule: activeRec.entries,
             activeScheduleTitle: activeRec.title,
             clientNow: Date.now(),
-            clientTimezoneOffsetMinutes: new Date().getTimezoneOffset(),
+            clientTimezoneOffsetMinutes: new Date().getTimezoneOffset(),currentDateTime: egyptNowText,
           }),
         });
 
